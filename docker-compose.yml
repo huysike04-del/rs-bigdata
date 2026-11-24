@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: rs
+      POSTGRES_PASSWORD: rs_pass
+      POSTGRES_DB: remote_sensing
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rs -d remote_sensing"]
+      interval: 5s
+      retries: 20
+ 
+  minio:
+    image: docker.io/pgsty/silo:RELEASE.2026-09-16T00-00-00Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [miniodata:/data]
+ 
+  api:
+    build: ./backend
+    depends_on:
+      db: {condition: service_healthy}
+      minio: {condition: service_started}
+    environment:
+      DATABASE_URL: postgresql://rs:rs_pass@db:5432/remote_sensing
+      MINIO_ENDPOINT: minio:9000
+      MINIO_PUBLIC_ENDPOINT: localhost:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin123
+      MINIO_BUCKET: remote-sensing
+      ADMIN_USER: PPNCKH
+      ADMIN_PASSWORD: huyphuc123
+      APP_SECRET: 65f6c47a852f4a55d7be12f89d378698
+    ports: ["8000:8000"]
+    volumes: ["./frontend:/app/frontend:ro"]
+ 
+volumes:
+  pgdata:
+  miniodata:
+ 

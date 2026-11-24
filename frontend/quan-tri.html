@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kho dữ liệu ảnh viễn thám TP.HCM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{
+  --page:#eef6f1;        /* nền xanh bạc hà rất nhạt */
+  --surface:#ffffff;
+  --ink:#10291d;         /* chữ chính: xanh rừng đậm */
+  --ink-2:#3c5a4a;       /* chữ phụ */
+  --line:#cfe3d7;
+  --line-strong:#9fc5b0;
+  --brand:#0b6e4f;       /* xanh sông */
+  --brand-d:#085a40;
+  --brand-tint:#e2f2e9;
+  --obs:#0b6e4f;         /* hiện trạng */
+  --fc:#b45309;          /* dự báo */
+  --sim:#1f5fa8;         /* giả lập */
+  --bad:#b42318;
+  /* dải màu TVDI: ẩm -> khô hạn */
+  --ramp:linear-gradient(90deg,#1f5fa8 0%,#2e9bd6 18%,#5dbb63 40%,#f2c230 62%,#f08a24 80%,#c8322b 100%);
+  --r-lg:16px; --r-md:10px; --r-sm:7px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--page);color:var(--ink);
+  font:16px/1.55 "Be Vietnam Pro",system-ui,"Segoe UI",Roboto,sans-serif;font-feature-settings:"tnum" 1}
+h1,h2,h3{margin:0;line-height:1.2}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #f2c230;outline-offset:2px}
+
+/* ---------- Header ---------- */
+.top{background:var(--surface);border-bottom:1px solid var(--line)}
+.top-in{max-width:1280px;margin:0 auto;padding:22px 24px 18px;display:flex;gap:24px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.brand h1{font-size:clamp(24px,3.2vw,34px);font-weight:800;letter-spacing:-.02em}
+.brand p{margin:6px 0 0;color:var(--ink-2);font-weight:500;max-width:62ch}
+.facts{display:flex;gap:10px;flex-wrap:wrap}
+.fact{min-width:92px;padding:8px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:#fbfefc}
+.fact b{display:block;font-size:22px;font-weight:800;line-height:1.1}
+.fact span{font-size:13px;color:var(--ink-2);font-weight:600}
+.ramp{height:10px;background:var(--ramp)}
+.ramp-legend{max-width:1280px;margin:0 auto;padding:6px 24px 0;display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--ink-2)}
+
+/* ---------- Tabs ---------- */
+nav{max-width:1280px;margin:14px auto 0;padding:0 24px;display:flex;gap:6px;flex-wrap:wrap}
+nav button{border:0;background:transparent;padding:10px 16px;border-radius:999px;font-weight:700;color:var(--ink-2);cursor:pointer}
+nav button:hover{background:var(--brand-tint);color:var(--ink)}
+nav button[aria-selected="true"]{background:var(--ink);color:#fff}
+
+main{max-width:1280px;margin:0 auto;padding:18px 24px 48px}
+section[hidden]{display:none}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px}
+.panel h2{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.lead{margin:6px 0 18px;color:var(--ink-2);max-width:70ch}
+
+/* ---------- Form ---------- */
+label.f{display:block;font-size:14px;font-weight:700;color:var(--ink)}
+label.f small{font-weight:500;color:var(--ink-2)}
+.f input,.f select{display:block;width:100%;margin-top:5px;padding:9px 11px;border:1.5px solid var(--line-strong);
+  border-radius:var(--r-sm);background:#fff;font-size:15px;font-weight:500}
+.f{min-width:0}
+.f input,.f select{min-width:0;max-width:100%}
+.f input:focus,.f select:focus{border-color:var(--brand);outline:none;box-shadow:0 0 0 3px rgba(11,110,79,.18)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.btn{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--brand);background:var(--brand);color:#fff;
+  padding:10px 18px;border-radius:var(--r-sm);font-weight:700;cursor:pointer}
+.btn:hover{background:var(--brand-d);border-color:var(--brand-d)}
+.btn.ghost{background:#fff;color:var(--brand-d)}
+.btn.ghost:hover{background:var(--brand-tint)}
+.btn.warn{background:#fff;color:var(--bad);border-color:#e7b4ae}
+.btn.warn:hover{background:#fdeeec}
+.btn[disabled]{opacity:.55;cursor:progress}
+.btn.sm{padding:5px 11px;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.msg{min-height:24px;margin-top:12px;font-weight:700}
+.msg.ok{color:var(--brand-d)} .msg.err{color:var(--bad)} .msg.busy{color:var(--ink-2)}
+
+/* ---------- Upload ---------- */
+.up{display:grid;grid-template-columns:minmax(260px,1fr) 1.4fr;gap:22px}
+.drop{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+  min-height:240px;padding:24px;border:2px dashed var(--line-strong);border-radius:var(--r-lg);background:#f7fbf9;cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--brand);background:var(--brand-tint)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop strong{font-size:18px;font-weight:800}
+.drop span{color:var(--ink-2);font-weight:500;margin-top:4px}
+.drop .name{margin-top:12px;padding:6px 12px;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;font-size:14px;word-break:break-all}
+.hint{margin-top:10px;padding:10px 12px;border-left:4px solid #f2c230;background:#fffaeb;border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:14px;font-weight:600}
+.kinds{display:flex;gap:8px;flex-wrap:wrap;margin-top:5px}
+.kinds label{flex:1 1 120px;display:flex;align-items:center;gap:8px;padding:9px 11px;border:1.5px solid var(--line-strong);border-radius:var(--r-sm);font-weight:700;font-size:14px;cursor:pointer;background:#fff}
+.kinds input{accent-color:var(--brand);margin:0}
+.kinds label:has(input:checked){border-color:var(--k);box-shadow:inset 0 0 0 1px var(--k);background:color-mix(in srgb,var(--k) 9%,#fff)}
+.result{margin-top:14px;padding:14px;border-radius:var(--r-md);background:var(--brand-tint);font-size:14px}
+.result dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0 0}
+.result dt{font-weight:700;color:var(--ink-2)} .result dd{margin:0;font-weight:600;word-break:break-all}
+
+/* ---------- Search ---------- */
+.search{display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;align-items:start}
+.search>*,.up>*,.bm-top>*{min-width:0}
+td.nw{white-space:nowrap}
+.filters{position:sticky;top:12px}
+.filters fieldset{border:0;padding:0;margin:0 0 16px}
+.filters legend{font-size:15px;font-weight:800;margin-bottom:8px;padding:0}
+.filters .grid{grid-template-columns:1fr 1fr;gap:10px}
+.filters .full{grid-column:1/-1}
+.filters .grid.one{grid-template-columns:1fr 1fr}
+@media (min-width:981px){.filters .grid.one{grid-template-columns:1fr}}
+#tbl td:nth-child(5){min-width:170px}
+.mapwrap{position:relative}
+#map{height:440px;border-radius:var(--r-lg);border:1px solid var(--line)}
+.legend{position:absolute;left:12px;bottom:12px;z-index:500;background:rgba(255,255,255,.95);border:1px solid var(--line);
+  border-radius:var(--r-md);padding:8px 12px;font-size:13px;font-weight:700;display:flex;gap:12px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.tablebox{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:auto}
+.tablehead{display:flex;justify-content:space-between;align-items:baseline;padding:14px 16px 4px;gap:10px;flex-wrap:wrap}
+.tablehead h3{font-size:17px;font-weight:800}
+.tablehead span{color:var(--ink-2);font-weight:600;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:800;color:var(--ink-2);background:#f5faf7;border-bottom:1px solid var(--line);white-space:nowrap}
+th,td{padding:9px 12px}
+td{border-bottom:1px solid #e6f0ea}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#f5faf7}
+tbody tr.sel{background:#fff7da}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;color:#fff;font-size:12.5px;font-weight:800;white-space:nowrap}
+.tag.observed{background:var(--obs)} .tag.forecast{background:var(--fc)} .tag.simulated{background:var(--sim)}
+.prod{font-weight:800}
+.sub{display:block;font-size:12.5px;color:var(--ink-2);font-weight:500}
+.empty{padding:28px 16px;text-align:center;color:var(--ink-2);font-weight:600}
+
+/* ---------- Time series ---------- */
+.seg{display:inline-flex;border:1.5px solid var(--line-strong);border-radius:999px;padding:3px;background:#fff}
+.seg button{border:0;background:transparent;padding:7px 18px;border-radius:999px;font-weight:800;cursor:pointer;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--brand);color:#fff}
+.chartbox{position:relative;height:420px;margin-top:16px}
+
+/* ---------- Benchmark ---------- */
+.bm-top{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:22px;align-items:start}
+.figures{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.fig{padding:14px;border:1px solid var(--line);border-radius:var(--r-md)}
+.fig span{display:block;font-size:13px;font-weight:700;color:var(--ink-2)}
+.fig b{display:block;font-size:28px;font-weight:800;line-height:1.15;margin-top:4px}
+.fig.hi{background:var(--ink);border-color:var(--ink);color:#fff}
+.fig.hi span{color:#cfe3d7}
+.bars{margin-top:16px;display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;font-size:14px;font-weight:700}
+.bar .track{height:18px;background:#eef3f0;border-radius:999px;overflow:hidden}
+.bar .fill{height:100%;border-radius:999px;transition:width .5s ease}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+.note{margin-top:12px;font-size:13.5px;color:var(--ink-2)}
+
+@media (max-width:980px){
+  .search,.up,.bm-top{grid-template-columns:minmax(0,1fr)}
+  .filters{position:static}
+  .figures{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:560px){
+  .top-in,nav,main{padding-left:16px;padding-right:16px}
+  .ramp-legend{padding-left:16px;padding-right:16px}
+  .panel{padding:16px}
+  #map{height:340px}
+  .bar{grid-template-columns:110px 1fr 70px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <h1>Kho dữ liệu ảnh viễn thám TP. Hồ Chí Minh</h1>
+      <p>Lưu trữ và truy vấn ảnh nhiệt độ bề mặt (LST), chỉ số thực vật (NDVI) và chỉ số khô hạn (TVDI) – hiện trạng từ Landsat, dự báo và giả lập.</p>
+    </div>
+    <div class="facts" id="facts" aria-live="polite">
+      <div class="fact"><b id="fTotal">–</b><span>ảnh trong kho</span></div>
+      <div class="fact"><b id="fYears">–</b><span>giai đoạn</span></div>
+      <div class="fact"><b id="fSize">–</b><span>dung lượng</span></div>
+    </div>
+  </div>
+  <div class="ramp" role="img" aria-label="Thang màu TVDI từ ẩm (xanh dương) đến khô hạn (đỏ)"></div>
+  <div class="ramp-legend"><span>Ẩm (TVDI ≈ 0)</span><span>Khô hạn (TVDI ≈ 1)</span></div>
+</header>
+
+<nav role="tablist" aria-label="Chức năng">
+  <button role="tab" data-t="se" aria-selected="true">Tìm kiếm &amp; bản đồ</button>
+  <button role="tab" data-t="up" aria-selected="false">Tải ảnh lên</button>
+  <button role="tab" data-t="ts" aria-selected="false">Chuỗi thời gian</button>
+  <button role="tab" data-t="bm" aria-selected="false">Đánh giá hiệu năng</button>
+</nav>
+
+<main>
+<!-- ================= TÌM KIẾM ================= -->
+<section id="se">
+  <div class="search">
+    <form id="fSe" class="panel filters">
+      <h2>Bộ lọc</h2>
+      <p class="lead" style="margin-bottom:14px">Để trống ô nào thì bỏ qua điều kiện đó. Bấm lên bản đồ để chọn tọa độ.</p>
+      <fieldset>
+        <legend>Chỉ số và loại dữ liệu</legend>
+        <div class="grid">
+          <label class="f">Chỉ số<select name="product"><option value="">Tất cả</option><option>LST</option><option>NDVI</option><option>TVDI</option></select></label>
+          <label class="f">Loại<select name="data_kind"><option value="">Tất cả</option><option value="observed">Hiện trạng</option><option value="forecast">Dự báo</option><option value="simulated">Giả lập</option></select></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Thời gian</legend>
+        <div class="grid one">
+          <label class="f">Từ ngày<input type="date" name="date_from"></label>
+          <label class="f">Đến ngày<input type="date" name="date_to"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Vị trí</legend>
+        <div class="grid">
+          <label class="f full">Mã khu vực <small>(vd HCM)</small><input name="area_code" placeholder="HCM"></label>
+          <label class="f">Kinh độ<input name="lon" type="number" step="any" placeholder="106.70"></label>
+          <label class="f">Vĩ độ<input name="lat" type="number" step="any" placeholder="10.78"></label>
+          <label class="f full">Khung vùng <small>(minLon,minLat,maxLon,maxLat)</small><input name="bbox" placeholder="106.5,10.6,106.9,11.0"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Ngưỡng giá trị</legend>
+        <div class="grid">
+          <label class="f">Lớn hơn<input name="min_value" type="number" step="any" placeholder="0.7"></label>
+          <label class="f">Xét theo<select name="value_stat"><option value="max">Giá trị lớn nhất</option><option value="mean">Giá trị trung bình</option><option value="min">Giá trị nhỏ nhất</option></select></label>
+        </div>
+      </fieldset>
+      <div class="row" style="margin-top:4px">
+        <button class="btn" type="submit">Tìm kiếm</button>
+        <button class="btn ghost" type="button" id="seReset">Xóa bộ lọc</button>
+      </div>
+      <div id="seMsg" class="msg" role="status"></div>
+    </form>
+
+    <div>
+      <div class="mapwrap">
+        <div id="map" aria-label="Bản đồ khung bao các ảnh"></div>
+        <div class="legend"><span><i style="background:var(--obs)"></i>Hiện trạng</span><span><i style="background:var(--fc)"></i>Dự báo</span><span><i style="background:var(--sim)"></i>Giả lập</span></div>
+      </div>
+      <div class="tablebox">
+        <div class="tablehead"><h3>Kết quả</h3><span id="seCount">Chưa tìm kiếm</span></div>
+        <table id="tbl">
+          <thead><tr><th>ID</th><th>Chỉ số</th><th>Loại</th><th>Ngày</th><th>Nguồn</th><th class="num">Min</th><th class="num">Max</th><th class="num">Trung bình</th><th></th></tr></thead>
+          <tbody><tr><td colspan="9" class="empty">Đặt bộ lọc rồi bấm Tìm kiếm.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TẢI LÊN ================= -->
+<section id="up" hidden>
+  <form id="fUp" class="panel">
+    <h2>Tải ảnh GeoTIFF lên kho</h2>
+    <p class="lead">Hệ thống đọc hệ tọa độ, khung bao và thống kê của ảnh, chuyển sang Cloud Optimized GeoTIFF rồi lưu vào kho đối tượng.</p>
+    <div class="up">
+      <div>
+        <label class="drop" id="drop">
+          <input type="file" name="file" accept=".tif,.tiff" required>
+          <strong>Chọn hoặc kéo thả file .tif</strong>
+          <span>Nếu tải từ GEE về dạng .zip, hãy giải nén trước.</span>
+          <span class="name" id="fileName" hidden></span>
+        </label>
+        <div class="hint" id="autoHint" hidden>Đã tự điền theo tên file. Kiểm tra lại trước khi tải lên.</div>
+      </div>
+      <div>
+        <div class="grid">
+          <label class="f">Chỉ số<select name="product_code"><option>LST</option><option>NDVI</option><option>TVDI</option></select></label>
+          <label class="f">Ngày thu nhận / ngày dự báo<input type="date" name="acq_date" required></label>
+        </div>
+        <div style="margin-top:14px">
+          <span class="f" style="font-weight:700;font-size:14px">Loại dữ liệu</span>
+          <div class="kinds">
+            <label style="--k:var(--obs)"><input type="radio" name="data_kind" value="observed" checked>Hiện trạng (GEE)</label>
+            <label style="--k:var(--fc)"><input type="radio" name="data_kind" value="forecast">Dự báo (mô hình)</label>
+            <label style="--k:var(--sim)"><input type="radio" name="data_kind" value="simulated">Giả lập</label>
+          </div>
+        </div>
+        <div class="grid" style="margin-top:14px">
+          <label class="f">Vệ tinh<input name="satellite" value="Landsat 8/9"></label>
+          <label class="f">Nguồn<input name="source" value="GEE"></label>
+          <label class="f" style="grid-column:1/-1">Tên mô hình <small>(chỉ điền cho dự báo, giả lập)</small><input name="model_name"></label>
+        </div>
+        <div class="row"><button class="btn" type="submit" id="upBtn">Tải lên kho</button></div>
+        <div id="upMsg" class="msg" role="status"></div>
+        <div id="upResult"></div>
+      </div>
+    </div>
+  </form>
+</section>
+
+<!-- ================= CHUỖI THỜI GIAN ================= -->
+<section id="ts" hidden>
+  <div class="panel">
+    <h2>Chuỗi thời gian</h2>
+    <p class="lead">Giá trị trung bình toàn ảnh theo thời gian, tách riêng hiện trạng, dự báo và giả lập.</p>
+    <div class="seg" role="group" aria-label="Chọn chỉ số">
+      <button type="button" data-p="LST" aria-pressed="true">LST</button>
+      <button type="button" data-p="NDVI" aria-pressed="false">NDVI</button>
+      <button type="button" data-p="TVDI" aria-pressed="false">TVDI</button>
+    </div>
+    <div id="tsMsg" class="msg" role="status"></div>
+    <div class="chartbox"><canvas id="chart" aria-label="Biểu đồ chuỗi thời gian"></canvas></div>
+  </div>
+</section>
+
+<!-- ================= HIỆU NĂNG ================= -->
+<section id="bm" hidden>
+  <div class="panel">
+    <h2>Đánh giá hiệu năng truy vấn không gian</h2>
+    <p class="lead">Sinh thêm bản ghi metadata giả, rồi so sánh thời gian truy vấn "giao với vùng + giá trị lớn nhất &gt; 0,7" khi có và khi không dùng chỉ mục không gian GiST.</p>
+    <div class="bm-top">
+      <div>
+        <label class="f">Số bản ghi giả thêm vào<input id="bmN" type="number" value="100000" min="1000" step="1000"></label>
+        <div class="row">
+          <button class="btn ghost" id="bmSeed" type="button">Sinh dữ liệu giả</button>
+          <button class="btn" id="bmRun" type="button">Chạy đo</button>
+          <button class="btn warn" id="bmClear" type="button">Xóa dữ liệu giả</button>
+        </div>
+        <div id="bmMsg" class="msg" role="status"></div>
+        <p class="note">Thứ tự: sinh dữ liệu → đợi thông báo xong → chạy đo. Ô số là số bản ghi <b>thêm vào</b>, không phải tổng. Các nút bị khóa trong lúc hệ thống đang xử lý.</p>
+      </div>
+      <div>
+        <div class="figures">
+          <div class="fig"><span>Tổng bản ghi</span><b id="bmTotal">–</b></div>
+          <div class="fig"><span>Có chỉ mục (ms)</span><b id="bmWith">–</b></div>
+          <div class="fig"><span>Không chỉ mục (ms)</span><b id="bmWithout">–</b></div>
+          <div class="fig hi"><span>Nhanh hơn</span><b id="bmSpeed">–</b></div>
+        </div>
+        <div class="bars" id="bmBars" hidden>
+          <div class="bar"><span>Có chỉ mục GiST</span><div class="track"><div class="fill" id="barW" style="background:var(--brand)"></div></div><span class="v" id="barWv"></span></div>
+          <div class="bar"><span>Không chỉ mục</span><div class="track"><div class="fill" id="barN" style="background:#c8322b"></div></div><span class="v" id="barNv"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="tablebox" style="margin-top:22px">
+      <div class="tablehead"><h3>Các lần đo trong phiên này</h3><span>Chụp bảng này để đưa vào báo cáo</span></div>
+      <table>
+        <thead><tr><th>Lần</th><th class="num">Tổng bản ghi</th><th class="num">Số kết quả</th><th class="num">Có chỉ mục (ms)</th><th class="num">Không chỉ mục (ms)</th><th class="num">Nhanh hơn</th></tr></thead>
+        <tbody id="bmHist"><tr><td colspan="6" class="empty">Chưa có lần đo nào.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const api=async(u,o={})=>{o.headers=Object.assign({},o.headers,{Authorization:'Bearer '+(localStorage.rsToken||'')});const r=await fetch(u,o);const j=await r.json().catch(()=>({}));
+  if(!r.ok){const d=j.detail;throw new Error(typeof d==='string'?d:Array.isArray(d)?d.map(x=>x.msg).join('; '):`Lỗi ${r.status}`)}return j};
+const say=(el,t,kind='ok')=>{el.textContent=t;el.className='msg '+kind};
+const COL={observed:'#0b6e4f',forecast:'#b45309',simulated:'#1f5fa8'};
+const NAME={observed:'Hiện trạng',forecast:'Dự báo',simulated:'Giả lập'};
+const UNIT={LST:'°C',NDVI:'',TVDI:''};
+const fmt=(v,p)=>v==null?'':(+v).toLocaleString('vi-VN',{minimumFractionDigits:p==='LST'?1:3,maximumFractionDigits:p==='LST'?1:3});
+const n0=v=>(+v).toLocaleString('vi-VN');
+// Khóa nút trong lúc chạy một việc
+async function busy(btns,fn){btns.forEach(b=>b.disabled=true);try{return await fn()}finally{btns.forEach(b=>b.disabled=false)}}
+
+/* ---------- Thống kê đầu trang ---------- */
+async function loadFacts(){
+  try{const rows=await api('/api/stats');
+    const total=rows.reduce((s,r)=>s+(+r.n),0), bytes=rows.reduce((s,r)=>s+(+r.bytes),0);
+    const y1=rows.map(r=>r.first_date).sort()[0], y2=rows.map(r=>r.last_date).sort().pop();
+    $('#fTotal').textContent=n0(total);
+    $('#fYears').textContent=y1?`${y1.slice(0,4)}–${y2.slice(0,4)}`:'–';
+    $('#fSize').textContent=bytes>1e9?(bytes/1e9).toFixed(1)+' GB':(bytes/1e6).toFixed(0)+' MB';
+  }catch(e){/* bỏ qua: không ảnh hưởng chức năng chính */}
+}
+
+/* ---------- Tabs ---------- */
+let mapReady=false, tsLoaded=false;
+$$('nav button').forEach(b=>b.addEventListener('click',()=>{
+  $$('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  $$('main section').forEach(s=>s.hidden=s.id!==b.dataset.t);
+  if(b.dataset.t==='se'&&map)setTimeout(()=>map.invalidateSize(),0);
+  if(b.dataset.t==='ts'&&!tsLoaded){tsLoaded=true;loadTs('LST')}
+}));
+
+/* ---------- Bản đồ ---------- */
+const map=L.map('map',{zoomControl:true}).setView([10.8,106.7],9);
+const esriMap=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles © Esri',maxZoom:19});
+const esriSat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles © Esri',maxZoom:19});
+const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19});
+esriMap.addTo(map);
+L.control.layers({'Bản đồ đường phố':esriMap,'Ảnh vệ tinh':esriSat,'OpenStreetMap':osm}).addTo(map);
+const layer=L.layerGroup().addTo(map);
+let pin=null; const shapes={};
+map.on('click',e=>{
+  const f=$('#fSe');f.lon.value=e.latlng.lng.toFixed(4);f.lat.value=e.latlng.lat.toFixed(4);
+  if(pin)pin.setLatLng(e.latlng);else pin=L.circleMarker(e.latlng,{radius:7,color:'#10291d',weight:2,fillColor:'#f2c230',fillOpacity:1}).addTo(map);
+});
+
+/* ---------- Tìm kiếm ---------- */
+async function search(){
+  const p=new URLSearchParams();new FormData($('#fSe')).forEach((v,k)=>{if(v!=='')p.append(k,v)});
+  say($('#seMsg'),'Đang tìm…','busy');
+  try{
+    const j=await api('/api/assets?'+p);
+    say($('#seMsg'),`Tìm thấy ${j.count} ảnh trong ${j.elapsed_ms} ms.`);
+    $('#seCount').textContent=`${j.count} ảnh`;
+    layer.clearLayers();Object.keys(shapes).forEach(k=>delete shapes[k]);
+    const tb=$('#tbl tbody');
+    if(!j.items.length){tb.innerHTML='<tr><td colspan="9" class="empty">Không có ảnh nào khớp bộ lọc. Thử bỏ bớt điều kiện, ví dụ ngưỡng giá trị.</td></tr>';return}
+    tb.innerHTML=j.items.map(a=>{
+      const u=UNIT[a.product_code]||'';
+      return `<tr data-id="${a.id}">
+        <td>${a.id}</td>
+        <td class="prod">${esc(a.product_code)}${u?` <span class="sub">${u}</span>`:''}</td>
+        <td><span class="tag ${esc(a.data_kind)}">${NAME[a.data_kind]||esc(a.data_kind)}</span></td>
+        <td class="nw">${esc(a.acq_date)}</td>
+        <td>${esc(a.satellite||'')}<span class="sub">${esc(a.model_name||a.source||'')}</span></td>
+        <td class="num">${fmt(a.stat_min,a.product_code)}</td>
+        <td class="num">${fmt(a.stat_max,a.product_code)}</td>
+        <td class="num"><b>${fmt(a.stat_mean,a.product_code)}</b></td>
+        <td class="nw"><button class="btn ghost sm" type="button" data-dl="${a.id}">Tải về</button></td></tr>`}).join('');
+    j.items.forEach(a=>{
+      shapes[a.id]=L.geoJSON(a.bbox,{style:{color:COL[a.data_kind],weight:2,fillOpacity:.08}})
+        .bindPopup(`<b>#${a.id} ${esc(a.product_code)}</b> – ${NAME[a.data_kind]}<br>${esc(a.acq_date)}<br>Trung bình: ${fmt(a.stat_mean,a.product_code)} ${UNIT[a.product_code]||''}`)
+        .addTo(layer)});
+    map.fitBounds(layer.getLayers().reduce((b,l)=>b.extend(l.getBounds()),L.latLngBounds([])).pad(.1));
+  }catch(x){say($('#seMsg'),x.message,'err')}
+}
+$('#fSe').addEventListener('submit',e=>{e.preventDefault();busy([$('#fSe button[type=submit]')],search)});
+$('#seReset').addEventListener('click',()=>{$('#fSe').reset();if(pin){map.removeLayer(pin);pin=null}});
+$('#tbl tbody').addEventListener('click',async e=>{
+  const dl=e.target.closest('[data-dl]');
+  if(dl){e.stopPropagation();try{window.open((await api(`/api/assets/${dl.dataset.dl}/url`)).url)}catch(x){say($('#seMsg'),x.message,'err')}return}
+  const tr=e.target.closest('tr[data-id]');if(!tr)return;
+  $$('#tbl tbody tr').forEach(r=>r.classList.toggle('sel',r===tr));
+  const s=shapes[tr.dataset.id];if(s){map.fitBounds(s.getBounds().pad(.2));s.openPopup()}
+});
+
+/* ---------- Tải lên ---------- */
+const fUp=$('#fUp'), fileIn=fUp.file, drop=$('#drop');
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,()=>drop.classList.add('over')));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,()=>drop.classList.remove('over')));
+fileIn.addEventListener('change',()=>{
+  const f=fileIn.files[0];const nm=$('#fileName');
+  if(!f){nm.hidden=true;$('#autoHint').hidden=true;return}
+  nm.textContent=f.name;nm.hidden=false;
+  // Tự điền theo tên file, ví dụ LST_du_bao_2030, TVDI_2023_mua_kho, TVDI_gia_lap_2030_LST_tang_1.5C
+  const s=f.name.toUpperCase();let filled=false;
+  const prod=['TVDI','NDVI','LST'].find(p=>s.startsWith(p)||s.includes(p+'_'));
+  if(prod){fUp.product_code.value=prod;filled=true}
+  const kind=s.includes('GIA_LAP')?'simulated':s.includes('DU_BAO')?'forecast':s.includes('MUA_KHO')?'observed':null;
+  if(kind){fUp.querySelector(`input[name=data_kind][value=${kind}]`).checked=true;filled=true}
+  const y=(s.match(/20\d\d/)||[])[0];
+  if(y){fUp.acq_date.value=`${y}-03-01`;filled=true}
+  if(kind==='forecast')fUp.model_name.value='Xu huong tuyen tinh 2017-2024';
+  else if(kind==='simulated')fUp.model_name.value=s.includes('1.5')?'Kich ban LST +1.5C':fUp.model_name.value;
+  else if(kind==='observed')fUp.model_name.value='';
+  $('#autoHint').hidden=!filled;
+});
+fUp.addEventListener('submit',e=>{e.preventDefault();busy([$('#upBtn')],async()=>{
+  say($('#upMsg'),'Đang xử lý: đọc ảnh, chuyển sang COG, lưu vào kho…','busy');$('#upResult').innerHTML='';
+  try{const j=await api('/api/upload',{method:'POST',body:new FormData(fUp)});
+    say($('#upMsg'),`Đã lưu ảnh #${j.id}.`);
+    const p=fUp.product_code.value, st=j.stats;
+    $('#upResult').innerHTML=`<div class="result"><b>Ảnh #${j.id}${j.converted_to_cog?' – đã chuyển sang COG':''}</b><dl>
+      <dt>Min / Max</dt><dd>${fmt(st.min,p)} / ${fmt(st.max,p)} ${UNIT[p]}</dd>
+      <dt>Trung bình</dt><dd>${fmt(st.mean,p)} ${UNIT[p]}</dd>
+      <dt>Lưu tại</dt><dd>${esc(j.s3_key)}</dd></dl></div>`;
+    fUp.reset();$('#fileName').hidden=true;$('#autoHint').hidden=true;loadFacts();
+  }catch(x){say($('#upMsg'),x.message,'err')}
+})});
+
+/* ---------- Chuỗi thời gian ---------- */
+let chart;
+async function loadTs(p){
+  $$('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===p));
+  try{const rows=await api('/api/timeseries?product='+p);
+    if(!rows.length){say($('#tsMsg'),`Chưa có ảnh ${p} nào trong kho. Tải ảnh lên ở tab "Tải ảnh lên".`,'err');if(chart)chart.destroy();return}
+    say($('#tsMsg'),'');
+    const months=[...new Set(rows.map(r=>r.month))].sort();
+    const ds=Object.keys(NAME).filter(k=>rows.some(r=>r.data_kind===k)).map(k=>({
+      label:NAME[k],borderColor:COL[k],backgroundColor:COL[k],borderWidth:3,pointRadius:6,pointHoverRadius:8,spanGaps:true,
+      borderDash:k==='observed'?[]:[7,5],
+      data:months.map(m=>{const r=rows.find(x=>x.month===m&&x.data_kind===k);return r?+r.mean:null})}));
+    if(chart)chart.destroy();
+    chart=new Chart($('#chart'),{type:'line',data:{labels:months.map(m=>m.slice(0,7)),datasets:ds},
+      options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+        plugins:{legend:{labels:{font:{family:'Be Vietnam Pro',weight:'700',size:14},usePointStyle:true}},
+          tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y==null?'':fmt(c.parsed.y,p)} ${UNIT[p]}`}}},
+        scales:{x:{ticks:{font:{family:'Be Vietnam Pro',weight:'600'}},grid:{display:false}},
+          y:{title:{display:true,text:p+(UNIT[p]?` (${UNIT[p]})`:''),font:{family:'Be Vietnam Pro',weight:'700'}},
+             ticks:{font:{family:'Be Vietnam Pro'}},grid:{color:'#e3eee8'}}}}});
+  }catch(x){say($('#tsMsg'),x.message,'err')}
+}
+$$('.seg button').forEach(b=>b.addEventListener('click',()=>loadTs(b.dataset.p)));
+
+/* ---------- Hiệu năng ---------- */
+const bmBtns=[$('#bmSeed'),$('#bmRun'),$('#bmClear')], hist=[];
+$('#bmSeed').addEventListener('click',()=>busy(bmBtns,async()=>{
+  const n=+$('#bmN').value;say($('#bmMsg'),`Đang sinh ${n0(n)} bản ghi giả… (có thể mất 1–2 phút, đừng đóng trang)`,'busy');
+  try{const j=await api('/api/dev/seed?n='+n,{method:'POST'});say($('#bmMsg'),`Đã thêm ${n0(j.inserted)} bản ghi giả. Giờ bấm Chạy đo.`)}
+  catch(x){say($('#bmMsg'),x.message,'err')}}));
+$('#bmClear').addEventListener('click',()=>busy(bmBtns,async()=>{
+  say($('#bmMsg'),'Đang xóa dữ liệu giả và dọn bảng…','busy');
+  try{await api('/api/dev/seed',{method:'DELETE'});say($('#bmMsg'),'Đã xóa dữ liệu giả. Kho còn lại các ảnh thật.')}
+  catch(x){say($('#bmMsg'),x.message,'err')}}));
+$('#bmRun').addEventListener('click',()=>busy(bmBtns,async()=>{
+  say($('#bmMsg'),'Đang đo (mỗi trường hợp chạy 5 lần, lấy lần nhanh nhất)…','busy');
+  try{const j=await api('/api/benchmark');
+    $('#bmTotal').textContent=n0(j.total_rows);
+    $('#bmWith').textContent=(+j.with_index_ms).toLocaleString('vi-VN');
+    $('#bmWithout').textContent=(+j.without_index_ms).toLocaleString('vi-VN');
+    $('#bmSpeed').textContent=j.speedup==null?'–':(+j.speedup).toLocaleString('vi-VN')+'×';
+    const mx=Math.max(j.with_index_ms,j.without_index_ms)||1;
+    $('#bmBars').hidden=false;
+    $('#barW').style.width=(j.with_index_ms/mx*100)+'%';$('#barWv').textContent=j.with_index_ms+' ms';
+    $('#barN').style.width=(j.without_index_ms/mx*100)+'%';$('#barNv').textContent=j.without_index_ms+' ms';
+    hist.push(j);
+    $('#bmHist').innerHTML=hist.map((h,i)=>`<tr><td>${i+1}</td><td class="num">${n0(h.total_rows)}</td><td class="num">${n0(h.result_count)}</td>
+      <td class="num">${h.with_index_ms}</td><td class="num">${h.without_index_ms}</td><td class="num"><b>${h.speedup??'–'}×</b></td></tr>`).join('');
+    say($('#bmMsg'),`Truy vấn ST_Intersects + giá trị lớn nhất > 0,7 trả về ${n0(j.result_count)} kết quả.`);
+  }catch(x){say($('#bmMsg'),x.message,'err')}}));
+
+/* ---------- Khởi động ---------- */
+loadFacts();
+search();
+</script>
+</body>
+</html>

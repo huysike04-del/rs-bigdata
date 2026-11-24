@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+python-multipart
+psycopg[binary]
+minio
+rasterio
+rio-cogeo
+numpy
