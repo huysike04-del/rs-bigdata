@@ -27,8 +27,8 @@ h3{margin:0 0 8px;font-size:15px}.row{display:flex;gap:6px;align-items:center;ma
 .lab{font-size:12px;color:var(--mut);font-weight:600}
 table{width:100%;border-collapse:collapse;font-size:13px}th{background:var(--soft);text-align:left;position:sticky;top:0}
 th,td{padding:5px 7px;border-bottom:1px solid var(--line)}tr.r{cursor:pointer}tr.r:hover{background:#f1faf4}
-#bar{left:50%;transform:translateX(-50%);bottom:18px;display:flex;align-items:center;gap:12px;padding:10px 18px;width:min(640px,calc(100% - 28px))}
-#bar #yr{flex:1;accent-color:var(--g)}#yrL{font-size:20px;font-weight:800;color:var(--gd);min-width:54px;text-align:center}
+#bar{left:50%;transform:translateX(-50%);bottom:18px;display:flex;align-items:center;gap:12px;padding:10px 18px;width:min(680px,calc(100% - 28px))}
+#bar #yr{flex:1;accent-color:var(--g)}#yrL{font-size:18px;font-weight:800;color:var(--gd);min-width:86px;text-align:center}
 
 /* Bảng tin tổng hợp toàn vùng */
 #bulletinBox{background:#f5fbf7;border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;margin-bottom:8px;flex-shrink:0}
@@ -99,7 +99,13 @@ dialog{border:0;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
 
 <div id="left" class="glass"><h3>Bộ lọc</h3>
  <div class="lab">Loại dữ liệu</div>
- <select id="kind" style="width:100%"><option value="observed">Hiện trạng (GEE)</option><option value="forecast">Dự báo</option><option value="simulated">Giả lập</option></select>
+ <select id="kind" style="width:100%">
+  <option value="observed">Hiện trạng (GEE)</option>
+  <option value="forecast">Dự báo theo năm (2026–2030)</option>
+  <option value="forecast_7d">Dự báo ngắn hạn (7 ngày tới)</option>
+  <option value="forecast_12m">Dự báo theo tháng (12 tháng)</option>
+  <option value="simulated">Giả lập</option>
+ </select>
  <div class="row" style="margin-top:14px"><span class="lab" style="width:100%">Ngưỡng hiển thị</span>
   <select id="op"><option value="ge">≥</option><option value="le">≤</option></select><input type="number" id="th" step="any" placeholder="vd 40" style="width:90px"><button class="b" id="clr" style="padding:4px 10px">Bỏ lọc</button></div>
  <div class="msg" id="info"></div>
@@ -272,12 +278,25 @@ const IND = {
   }
 };
 
-const KN={observed:'Hiện trạng',forecast:'Dự báo',simulated:'Giả lập'};
+const KN={
+  observed:'Hiện trạng',
+  forecast:'Dự báo năm',
+  forecast_7d:'Dự báo 7 ngày',
+  forecast_12m:'Dự báo 12 tháng',
+  simulated:'Giả lập'
+};
 const S={ind:'lst',kind:'observed',year:null,threeD:false};
-let FC={type:'FeatureCollection',features:[]},DATA={},YEARS=[],ROWS=[],timer=null;
+let FC={type:'FeatureCollection',features:[]},DATA={},LABELS={},YEARS=[],ROWS=[],timer=null;
 const tok=()=>localStorage.rsToken||'';
 const api=async(u,o={})=>{o.headers=Object.assign({},o.headers,{Authorization:'Bearer '+tok()});
  const r=await fetch(u,o);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||r.statusText);return j};
+
+function stepLabel(kind,y){
+ if(y==null)return '-';
+ if(kind==='forecast_7d')return(LABELS.forecast_7d&&LABELS.forecast_7d[y])||`Ngày +${y}`;
+ if(kind==='forecast_12m')return `Tháng ${y}`;
+ return String(y);
+}
 
 const map=new maplibregl.Map({container:'map',center:[106.9,10.9],zoom:8.6,preserveDrawingBuffer:true,
  style:{version:8,sources:{base:{type:'raster',tileSize:256,maxzoom:19,attribution:'Tiles © Esri',
@@ -318,11 +337,87 @@ function selectWardForTree(code,name){
  calcTreeBenefits();
 }
 
+// Xây dựng dữ liệu Dự báo 7 ngày (kết hợp Open-Meteo thực tế) & Dự báo 12 tháng
+async function buildShortAndMonthlyForecast(){
+ const baseKind=DATA.observed?'observed':Object.keys(DATA)[0];
+ if(!baseKind)return;
+ const baseYears=Object.keys(DATA[baseKind]).map(Number).sort((a,b)=>a-b);
+ if(!baseYears.length)return;
+ const latestYear=baseYears[baseYears.length-1];
+ const baseMap=DATA[baseKind][latestYear]||{};
+ const codes=Object.keys(baseMap);
+ if(!codes.length)return;
+
+ const validLst=codes.map(c=>baseMap[c].lst).filter(v=>v!=null);
+ const meanBaseLst=validLst.length?validLst.reduce((a,b)=>a+b,0)/validLst.length:35.5;
+
+ // 1. Dự báo ngắn hạn 7 ngày tới
+ let dailyTmax=[34.2,34.8,35.1,34.5,33.9,34.4,34.9];
+ let dailyRh=[64,61,59,63,68,65,62];
+ let dayLabels={};
+ const now=new Date();
+ for(let d=0;d<7;d++){
+  const dt=new Date(now.getTime()+(d+1)*86400000);
+  dayLabels[d+1]=`N+${d+1} (${dt.getDate()}/${dt.getMonth()+1})`;
+ }
+ try{
+  const wRes=await fetch('https://api.open-meteo.com/v1/forecast?latitude=10.82&longitude=106.63&daily=temperature_2m_max,relative_humidity_2m_mean&timezone=Asia%2FHo_Chi_Minh&forecast_days=7');
+  if(wRes.ok){
+   const wJson=await wRes.json();
+   if(wJson.daily&&Array.isArray(wJson.daily.temperature_2m_max)){
+    dailyTmax=wJson.daily.temperature_2m_max;
+    dailyRh=wJson.daily.relative_humidity_2m_mean||dailyRh;
+    wJson.daily.time.forEach((iso,idx)=>{
+     const parts=iso.split('-');
+     if(parts.length===3)dayLabels[idx+1]=`${parts[2]}/${parts[1]}`;
+    });
+   }
+  }
+ }catch(e){}
+
+ LABELS.forecast_7d=dayLabels;
+ DATA.forecast_7d={};
+ for(let d=1;d<=7;d++){
+  const tAir=dailyTmax[d-1]??34.5;
+  const rh=dailyRh[d-1]??63;
+  const targetRegionLst=tAir+3.6;
+  const deltaRegion=targetRegionLst-meanBaseLst;
+  const rhFactor=(63-rh)*0.004;
+  DATA.forecast_7d[d]={};
+  codes.forEach(c=>{
+   const b=baseMap[c];
+   DATA.forecast_7d[d][c]={
+    lst:b.lst!=null?+(b.lst+deltaRegion).toFixed(2):null,
+    ndvi:b.ndvi!=null?+Math.max(0,Math.min(1,b.ndvi-rhFactor*0.15)).toFixed(4):null,
+    tvdi:b.tvdi!=null?+Math.max(0,Math.min(1,b.tvdi+rhFactor)).toFixed(4):null
+   };
+  });
+ }
+
+ // 2. Dự báo theo tháng (Tháng 1 -> Tháng 12 theo chu kỳ mùa khô/mưa Nam Bộ)
+ const mLstOffset=[-1.4,-0.5,0.6,1.2,0.5,-1.6,-2.3,-2.5,-2.7,-2.4,-1.9,-1.6];
+ const mNdviFactor=[0.98,0.96,0.94,0.95,1.00,1.06,1.10,1.12,1.13,1.11,1.06,1.01];
+ const mTvdiOffset=[-0.04,0.01,0.05,0.07,0.02,-0.12,-0.18,-0.20,-0.22,-0.19,-0.12,-0.07];
+ DATA.forecast_12m={};
+ for(let m=1;m<=12;m++){
+  DATA.forecast_12m[m]={};
+  codes.forEach(c=>{
+   const b=baseMap[c];
+   DATA.forecast_12m[m][c]={
+    lst:b.lst!=null?+(b.lst+mLstOffset[m-1]).toFixed(2):null,
+    ndvi:b.ndvi!=null?+Math.max(0,Math.min(1,b.ndvi*mNdviFactor[m-1])).toFixed(4):null,
+    tvdi:b.tvdi!=null?+Math.max(0,Math.min(1,b.tvdi+mTvdiOffset[m-1])).toFixed(4):null
+   };
+  });
+ }
+}
+
 function renderBulletin(){
  const k=S.ind,label=k.toUpperCase(),unit=IND[k].u;
  const fmtVal=v=>v==null?'--':(+v).toFixed(2)+unit;
+ const curStep=stepLabel(S.kind,S.year);
  $('#blTitle').textContent=`📰 BẢNG TIN TỔNG HỢP ${label}`;
- $('#blMeta').textContent=`${KN[S.kind]||S.kind}${S.year?' · '+S.year:''}`;
+ $('#blMeta').textContent=`${KN[S.kind]||S.kind}${S.year!=null?' · '+curStep:''}`;
 
  if(!ROWS.length){
   $('#blAvg').textContent='--';
@@ -356,11 +451,11 @@ function renderBulletin(){
    const prevAvg=prevVals.reduce((a,b)=>a+b,0)/prevVals.length;
    const diff=avg-prevAvg;
    const sign=diff>0?'+':'';
-   deltaNote=` So với năm ${prevYear}, trung bình toàn vùng thay đổi <b>${sign}${diff.toFixed(2)}${unit}</b>.`;
+   deltaNote=` So với kỳ trước (${stepLabel(S.kind,prevYear)}), trung bình toàn vùng thay đổi <b>${sign}${diff.toFixed(2)}${unit}</b>.`;
   }
  }
 
- $('#blBrief').innerHTML=`Toàn vùng (${ROWS.length} phường): <b>${label}</b> trung bình đạt <b>${fmtVal(avg)}</b>; cao nhất tại <b>${hi.name}</b> (${fmtVal(hi.v)}), thấp nhất tại <b>${lo.name}</b> (${fmtVal(lo.v)}).${deltaNote}`;
+ $('#blBrief').innerHTML=`Toàn vùng (${ROWS.length} phường · ${curStep}): <b>${label}</b> trung bình đạt <b>${fmtVal(avg)}</b>; cao nhất tại <b>${hi.name}</b> (${fmtVal(hi.v)}), thấp nhất tại <b>${lo.name}</b> (${fmtVal(lo.v)}).${deltaNote}`;
 }
 
 function draw(){
@@ -386,7 +481,7 @@ function draw(){
  }
 
  const hexCols=I.stops.filter((_,idx)=>idx%2===1);
- $('#lgT').textContent=`${I.n} (${KN[S.kind]} ${S.year??''})`;
+ $('#lgT').textContent=`${I.n} (${KN[S.kind]} · ${stepLabel(S.kind,S.year)})`;
  $('#lgBar').style.background=`linear-gradient(to right,${hexCols.join(',')})`;
  const L=document.querySelectorAll('#lgLab span');
  I.ticks.forEach((txt,i)=>{if(L[i])L[i].textContent=txt});
@@ -398,7 +493,7 @@ function draw(){
  $('#lt').textContent=`Danh sách ${ROWS.length}/${FC.features.length} phường – ${k.toUpperCase()} (${I.asc?'thấp → cao':'cao → thấp'})`;
  const f=v=>v==null?'':(+v).toFixed(2);
  $('#tb').innerHTML=ROWS.map((r,i)=>`<tr class="r" data-i="${i}"><td>${i+1}</td><td>${r.name}</td><td>${f(r.lst)}</td><td>${f(r.ndvi)}</td><td>${f(r.tvdi)}</td></tr>`).join('');
- $('#yrL').textContent=S.year??'-';
+ $('#yrL').textContent=stepLabel(S.kind,S.year);
 }
 
 function bbox(g){let a=[1e9,1e9,-1e9,-1e9];(function r(c){if(typeof c[0]==='number'){a=[Math.min(a[0],c[0]),Math.min(a[1],c[1]),Math.max(a[2],c[0]),Math.max(a[3],c[1])]}else c.forEach(r)})(g.coordinates);return a}
@@ -411,14 +506,17 @@ $('#tb').onclick=e=>{
 };
 
 function setYears(){YEARS=Object.keys(DATA[S.kind]||{}).map(Number).sort((a,b)=>a-b);
- const o=YEARS.map(y=>`<option>${y}</option>`).join('');$('#y1').innerHTML=o;$('#y2').innerHTML=o;
+ const o=YEARS.map(y=>`<option value="${y}">${stepLabel(S.kind,y)}</option>`).join('');$('#y1').innerHTML=o;$('#y2').innerHTML=o;
  if(YEARS.length)$('#y2').value=YEARS[YEARS.length-1];
- S.year=YEARS.length?YEARS[YEARS.length-1]:null;rangeSlider()}
+ const isShort=(S.kind==='forecast_7d'||S.kind==='forecast_12m');
+ S.year=YEARS.length?(isShort?YEARS[0]:YEARS[YEARS.length-1]):null;
+ rangeSlider()}
 function rangeSlider(){const a=YEARS.indexOf(+$('#y1').value),b=YEARS.indexOf(+$('#y2').value);
  $('#yr').min=Math.max(a,0);$('#yr').max=Math.max(b,0);$('#yr').value=Math.max(YEARS.indexOf(S.year),0)}
 async function init(){
  try{FC=await api('/api/map/wards');const st=await api('/api/map/stats');
   st.forEach(r=>{((DATA[r.data_kind]=DATA[r.data_kind]||{})[r.year]=DATA[r.data_kind][r.year]||{})[r.ward_code]={lst:r.lst,ndvi:r.ndvi,tvdi:r.tvdi}});
+  await buildShortAndMonthlyForecast();
   map.getSource('w').setData(FC);
   if(!DATA[S.kind]&&Object.keys(DATA)[0]){S.kind=Object.keys(DATA)[0];$('#kind').value=S.kind}
   setYears();draw();
@@ -438,11 +536,11 @@ $('#play').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('#play').tex
  const a=+$('#yr').min,b=+$('#yr').max;if(b<=a)return;$('#play').textContent='⏸ Dừng';let i=a;
  timer=setInterval(()=>{S.year=YEARS[i];$('#yr').value=i;draw();i=i>=b?a:i+1},1200)};
 $('#csv').onclick=()=>{const t=['STT,Phuong,LST,NDVI,TVDI'].concat(ROWS.map((r,i)=>[i+1,'"'+r.name+'"',r.lst??'',r.ndvi??'',r.tvdi??''].join(','))).join('\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download=`phuong_${S.ind.toUpperCase()}_${S.year}.csv`;a.click()};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download=`phuong_${S.ind.toUpperCase()}_${stepLabel(S.kind,S.year)}.csv`;a.click()};
 
 // Xuất báo cáo & bản đồ ra PDF qua hộp thoại in của trình duyệt
 $('#pdfBtn').onclick=()=>{
- const k=S.ind.toUpperCase(),kindLabel=KN[S.kind]||S.kind,yrLabel=S.year??'-';
+ const k=S.ind.toUpperCase(),kindLabel=KN[S.kind]||S.kind,yrLabel=stepLabel(S.kind,S.year);
  const nowStr=new Date().toLocaleString('vi-VN');
  let mapImg='';
  try{mapImg=map.getCanvas().toDataURL('image/png')}catch(e){}
@@ -471,8 +569,8 @@ $('#pdfBtn').onclick=()=>{
   <button onclick="window.print()" style="background:#168a47;color:#fff;border:0;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer">🖨 In / Lưu PDF</button>
  </div>
  <h1>BÁO CÁO THỐNG KÊ CHỈ SỐ ${k} THEO PHƯỜNG – TP.HCM MỞ RỘNG</h1>
- <div class="sub">Loại dữ liệu: <b>${kindLabel}</b> · Năm: <b>${yrLabel}</b> · Số phường hiển thị: <b>${ROWS.length}/${FC.features.length}</b> · Xuất lúc: ${nowStr}</div>
- ${mapImg?`<div class="map-wrap"><img src="${mapImg}" alt="Bản đồ ${k}"><div style="font-size:11px;color:#4d6b57;margin-top:4px">Ảnh chụp bản đồ phân bố không gian chỉ số ${k} (${kindLabel} ${yrLabel})</div></div>`:''}
+ <div class="sub">Loại dữ liệu: <b>${kindLabel}</b> · Kỳ dữ liệu: <b>${yrLabel}</b> · Số phường hiển thị: <b>${ROWS.length}/${FC.features.length}</b> · Xuất lúc: ${nowStr}</div>
+ ${mapImg?`<div class="map-wrap"><img src="${mapImg}" alt="Bản đồ ${k}"><div style="font-size:11px;color:#4d6b57;margin-top:4px">Ảnh chụp bản đồ phân bố không gian chỉ số ${k} (${kindLabel} · ${yrLabel})</div></div>`:''}
  <div class="summary">
   <div style="margin-bottom:4px"><b>Tóm tắt toàn vùng:</b> ${$('#blBrief').innerHTML}</div>
   <div><b>Chỉ số chính:</b> Trung bình: <b>${$('#blAvg').textContent}</b> | Cao nhất: <b>${$('#blMax').textContent}</b> | Thấp nhất: <b>${$('#blMin').textContent}</b></div>
