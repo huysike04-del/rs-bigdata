@@ -21,7 +21,7 @@ select,input[type=number],input[type=text],input[type=password]{border:1.5px sol
 #tabs{display:flex;gap:6px;margin-left:18px}.grow{flex:1}
 #left{top:84px;left:14px;width:270px;padding:14px;max-height:calc(100% - 250px);overflow:auto}
 #right{top:84px;right:14px;width:390px;padding:12px;max-height:calc(100% - 175px);display:flex;flex-direction:column}
-#right .hd{display:flex;align-items:center;gap:8px;margin-bottom:6px}#lt{font-weight:700;flex:1;font-size:13px}
+#right .hd{display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap}#lt{font-weight:700;flex:1;font-size:13px}
 #right .sc{overflow:auto;border-radius:10px;flex:1;min-height:130px}
 h3{margin:0 0 8px;font-size:15px}.row{display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap}
 .lab{font-size:12px;color:var(--mut);font-weight:600}
@@ -201,7 +201,11 @@ dialog{border:0;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
   <div class="bl-brief" id="blBrief">Đang tổng hợp số liệu toàn vùng...</div>
  </div>
 
- <div class="hd"><span id="lt">Danh sách phường</span><button class="b" id="csv" style="padding:4px 10px">⬇ CSV</button></div>
+ <div class="hd">
+  <span id="lt">Danh sách phường</span>
+  <button class="b" id="csv" style="padding:4px 9px;font-size:12px">⬇ CSV</button>
+  <button class="b" id="pdfBtn" style="padding:4px 9px;font-size:12px;background:#eaf7ee;border-color:#168a47">🖨 Xuất PDF</button>
+ </div>
  <div class="sc"><table><thead><tr><th>#</th><th>Phường</th><th>LST</th><th>NDVI</th><th>TVDI</th></tr></thead><tbody id="tb"></tbody></table></div>
 </div>
 
@@ -275,7 +279,7 @@ const tok=()=>localStorage.rsToken||'';
 const api=async(u,o={})=>{o.headers=Object.assign({},o.headers,{Authorization:'Bearer '+tok()});
  const r=await fetch(u,o);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||r.statusText);return j};
 
-const map=new maplibregl.Map({container:'map',center:[106.9,10.9],zoom:8.6,
+const map=new maplibregl.Map({container:'map',center:[106.9,10.9],zoom:8.6,preserveDrawingBuffer:true,
  style:{version:8,sources:{base:{type:'raster',tileSize:256,maxzoom:19,attribution:'Tiles © Esri',
   tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}']}},
   layers:[{id:'base',type:'raster',source:'base'}]}});
@@ -435,6 +439,49 @@ $('#play').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('#play').tex
  timer=setInterval(()=>{S.year=YEARS[i];$('#yr').value=i;draw();i=i>=b?a:i+1},1200)};
 $('#csv').onclick=()=>{const t=['STT,Phuong,LST,NDVI,TVDI'].concat(ROWS.map((r,i)=>[i+1,'"'+r.name+'"',r.lst??'',r.ndvi??'',r.tvdi??''].join(','))).join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download=`phuong_${S.ind.toUpperCase()}_${S.year}.csv`;a.click()};
+
+// Xuất báo cáo & bản đồ ra PDF qua hộp thoại in của trình duyệt
+$('#pdfBtn').onclick=()=>{
+ const k=S.ind.toUpperCase(),kindLabel=KN[S.kind]||S.kind,yrLabel=S.year??'-';
+ const nowStr=new Date().toLocaleString('vi-VN');
+ let mapImg='';
+ try{mapImg=map.getCanvas().toDataURL('image/png')}catch(e){}
+ const fmtCell=v=>v==null?'':(+v).toFixed(2);
+ const rowsHtml=ROWS.map((r,i)=>`<tr><td>${i+1}</td><td>${r.name}</td><td>${fmtCell(r.lst)}</td><td>${fmtCell(r.ndvi)}</td><td>${fmtCell(r.tvdi)}</td></tr>`).join('');
+ const w=window.open('','_blank');
+ if(!w)return alert('Trình duyệt đang chặn cửa sổ bật lên (Pop-up). Hãy cho phép Pop-up để xuất PDF.');
+ w.document.write(`<!doctype html><html lang="vi"><head><meta charset="utf-8">
+ <title>Bao_cao_WebGIS_${k}_${yrLabel}</title>
+ <style>
+  body{font-family:"Segoe UI",Arial,sans-serif;color:#0f2d1a;margin:20px;font-size:12.5px}
+  h1{font-size:18px;margin:0 0 4px;color:#0e6b36}
+  .sub{color:#4d6b57;margin-bottom:12px;font-size:12px}
+  .map-wrap{text-align:center;margin:10px 0 14px;border:1px solid #d3e8d9;border-radius:10px;padding:8px;background:#f8fcf9}
+  .map-wrap img{max-width:100%;max-height:300px;object-fit:contain;border-radius:6px}
+  .summary{background:#f5fbf7;border:1px solid #bfe0ca;border-radius:10px;padding:10px 12px;margin-bottom:14px}
+  .summary b{color:#0e6b36}
+  table{width:100%;border-collapse:collapse;font-size:11.5px}
+  th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left}
+  th{background:#eaf7ee;color:#0f2d1a}
+  tr:nth-child(even){background:#f8fafc}
+  @media print{body{margin:10px}.no-print{display:none}}
+ </style></head><body>
+ <div class="no-print" style="background:#eaf7ee;border:1px solid #168a47;padding:8px 12px;border-radius:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">
+  <span>Chọn máy in <b>"Save as PDF" (Lưu dưới dạng PDF)</b> để tải file báo cáo PDF.</span>
+  <button onclick="window.print()" style="background:#168a47;color:#fff;border:0;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer">🖨 In / Lưu PDF</button>
+ </div>
+ <h1>BÁO CÁO THỐNG KÊ CHỈ SỐ ${k} THEO PHƯỜNG – TP.HCM MỞ RỘNG</h1>
+ <div class="sub">Loại dữ liệu: <b>${kindLabel}</b> · Năm: <b>${yrLabel}</b> · Số phường hiển thị: <b>${ROWS.length}/${FC.features.length}</b> · Xuất lúc: ${nowStr}</div>
+ ${mapImg?`<div class="map-wrap"><img src="${mapImg}" alt="Bản đồ ${k}"><div style="font-size:11px;color:#4d6b57;margin-top:4px">Ảnh chụp bản đồ phân bố không gian chỉ số ${k} (${kindLabel} ${yrLabel})</div></div>`:''}
+ <div class="summary">
+  <div style="margin-bottom:4px"><b>Tóm tắt toàn vùng:</b> ${$('#blBrief').innerHTML}</div>
+  <div><b>Chỉ số chính:</b> Trung bình: <b>${$('#blAvg').textContent}</b> | Cao nhất: <b>${$('#blMax').textContent}</b> | Thấp nhất: <b>${$('#blMin').textContent}</b></div>
+ </div>
+ <table><thead><tr><th style="width:42px">#</th><th>Phường / Xã</th><th>LST (°C)</th><th>NDVI</th><th>TVDI</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+ <script>window.onload=()=>setTimeout(()=>window.print(),350);<\/script>
+ </body></html>`);
+ w.document.close();
+};
 
 function auth(){const on=!!tok();$('#bAdm').hidden=!on;$('#bLog').textContent=on?'Đăng xuất':'Đăng nhập quản trị';if(!on)$('#adm').hidden=true}
 $('#bLog').onclick=()=>{if(tok()){localStorage.removeItem('rsToken');auth()}else $('#dlg').showModal()};
