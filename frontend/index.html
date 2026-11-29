@@ -20,15 +20,31 @@ select,input[type=number],input[type=text],input[type=password]{border:1.5px sol
 .brand{display:flex;align-items:center;gap:10px}.logo{font-size:26px}.brand small{display:block;color:var(--mut);font-size:12px}
 #tabs{display:flex;gap:6px;margin-left:18px}.grow{flex:1}
 #left{top:84px;left:14px;width:270px;padding:14px;max-height:calc(100% - 250px);overflow:auto}
-#right{top:84px;right:14px;width:360px;padding:12px;max-height:calc(100% - 250px);display:flex;flex-direction:column}
+#right{top:84px;right:14px;width:390px;padding:12px;max-height:calc(100% - 175px);display:flex;flex-direction:column}
 #right .hd{display:flex;align-items:center;gap:8px;margin-bottom:6px}#lt{font-weight:700;flex:1;font-size:13px}
-#right .sc{overflow:auto;border-radius:10px}
+#right .sc{overflow:auto;border-radius:10px;flex:1;min-height:130px}
 h3{margin:0 0 8px;font-size:15px}.row{display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap}
 .lab{font-size:12px;color:var(--mut);font-weight:600}
 table{width:100%;border-collapse:collapse;font-size:13px}th{background:var(--soft);text-align:left;position:sticky;top:0}
 th,td{padding:5px 7px;border-bottom:1px solid var(--line)}tr.r{cursor:pointer}tr.r:hover{background:#f1faf4}
 #bar{left:50%;transform:translateX(-50%);bottom:18px;display:flex;align-items:center;gap:12px;padding:10px 18px;width:min(640px,calc(100% - 28px))}
 #bar #yr{flex:1;accent-color:var(--g)}#yrL{font-size:20px;font-weight:800;color:var(--gd);min-width:54px;text-align:center}
+
+/* Bảng tin tổng hợp toàn vùng */
+#bulletinBox{background:#f5fbf7;border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;margin-bottom:8px;flex-shrink:0}
+.bl-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}
+.bl-head b{font-size:12.5px;color:var(--gd)}
+.bl-head span{font-size:11px;color:var(--mut);font-weight:600}
+.bl-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+.bl-card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 7px}
+.bl-card small{display:block;font-size:10.5px;color:var(--mut)}
+.bl-card b{font-size:13px;color:var(--ink)}
+.bl-ranks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;font-size:11.5px}
+.bl-rank{background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 7px}
+.bl-rank div{font-weight:700;margin-bottom:2px}
+.bl-rank ol{margin:0;padding-left:15px}
+.bl-rank li{margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bl-brief{background:var(--soft);border-left:3px solid var(--g);border-radius:6px;padding:6px 8px;font-size:11.5px;line-height:1.4;color:#173d25}
 
 /* Chú giải thang màu chuẩn 3 chỉ số */
 #legend{left:14px;bottom:18px;padding:12px 14px;width:295px;display:none}
@@ -77,7 +93,7 @@ dialog{border:0;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
  </div>
  <button class="b" id="bTree" style="border-color:#168a47;background:#eaf7ee">🌳 Tính lợi ích cây xanh</button>
  <div class="grow"></div>
- <button class="b" id="bList">📋 Danh sách</button><button class="b" id="b3d">🧊 3D</button>
+ <button class="b" id="bList">📋 Bảng tin</button><button class="b" id="b3d">🧊 3D</button>
  <button class="b" id="bAdm" hidden>⚙ Quản trị</button><button class="b" id="bLog">Đăng nhập quản trị</button>
 </div>
 
@@ -166,8 +182,28 @@ dialog{border:0;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
  </div>
 </div>
 
-<div id="right" class="glass"><div class="hd"><span id="lt">Danh sách phường</span><button class="b" id="csv" style="padding:4px 10px">⬇ CSV</button></div>
- <div class="sc"><table><thead><tr><th>#</th><th>Phường</th><th>LST</th><th>NDVI</th><th>TVDI</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+<div id="right" class="glass">
+ <!-- BẢNG TIN TỔNG HỢP TOÀN VÙNG -->
+ <div id="bulletinBox">
+  <div class="bl-head">
+   <b id="blTitle">📰 BẢNG TIN TỔNG HỢP LST</b>
+   <span id="blMeta">Hiện trạng</span>
+  </div>
+  <div class="bl-stats">
+   <div class="bl-card"><small>Trung bình vùng</small><b id="blAvg">--</b></div>
+   <div class="bl-card"><small>Cao nhất</small><b id="blMax">--</b></div>
+   <div class="bl-card"><small>Thấp nhất</small><b id="blMin">--</b></div>
+  </div>
+  <div class="bl-ranks">
+   <div class="bl-rank"><div style="color:#b91c1c">🔺 Top 3 cao nhất</div><ol id="blTopHi"></ol></div>
+   <div class="bl-rank"><div style="color:#0e6b36">🔻 Top 3 thấp nhất</div><ol id="blTopLo"></ol></div>
+  </div>
+  <div class="bl-brief" id="blBrief">Đang tổng hợp số liệu toàn vùng...</div>
+ </div>
+
+ <div class="hd"><span id="lt">Danh sách phường</span><button class="b" id="csv" style="padding:4px 10px">⬇ CSV</button></div>
+ <div class="sc"><table><thead><tr><th>#</th><th>Phường</th><th>LST</th><th>NDVI</th><th>TVDI</th></tr></thead><tbody id="tb"></tbody></table></div>
+</div>
 
 <div id="legend" class="glass">
   <b id="lgT" style="font-size:12.5px"></b>
@@ -278,6 +314,51 @@ function selectWardForTree(code,name){
  calcTreeBenefits();
 }
 
+function renderBulletin(){
+ const k=S.ind,label=k.toUpperCase(),unit=IND[k].u;
+ const fmtVal=v=>v==null?'--':(+v).toFixed(2)+unit;
+ $('#blTitle').textContent=`📰 BẢNG TIN TỔNG HỢP ${label}`;
+ $('#blMeta').textContent=`${KN[S.kind]||S.kind}${S.year?' · '+S.year:''}`;
+
+ if(!ROWS.length){
+  $('#blAvg').textContent='--';
+  $('#blMax').textContent='--';
+  $('#blMin').textContent='--';
+  $('#blTopHi').innerHTML='<li>Chưa có dữ liệu</li>';
+  $('#blTopLo').innerHTML='<li>Chưa có dữ liệu</li>';
+  $('#blBrief').textContent=`Chưa có số liệu ${label} cho lựa chọn hiện tại.`;
+  return;
+ }
+
+ const desc=[...ROWS].sort((a,b)=>b.v-a.v);
+ const asc=[...ROWS].sort((a,b)=>a.v-b.v);
+ const avg=ROWS.reduce((acc,r)=>acc+r.v,0)/ROWS.length;
+ const hi=desc[0],lo=asc[0];
+
+ $('#blAvg').textContent=fmtVal(avg);
+ $('#blMax').textContent=fmtVal(hi.v);
+ $('#blMin').textContent=fmtVal(lo.v);
+
+ $('#blTopHi').innerHTML=desc.slice(0,3).map(r=>`<li title="${r.name}">${r.name}: <b>${fmtVal(r.v)}</b></li>`).join('');
+ $('#blTopLo').innerHTML=asc.slice(0,3).map(r=>`<li title="${r.name}">${r.name}: <b>${fmtVal(r.v)}</b></li>`).join('');
+
+ let deltaNote='';
+ const yIdx=YEARS.indexOf(S.year);
+ if(yIdx>0){
+  const prevYear=YEARS[yIdx-1];
+  const prevMap=(DATA[S.kind]||{})[prevYear]||{};
+  const prevVals=ROWS.map(r=>prevMap[r.code]?.[k]).filter(v=>v!=null);
+  if(prevVals.length){
+   const prevAvg=prevVals.reduce((a,b)=>a+b,0)/prevVals.length;
+   const diff=avg-prevAvg;
+   const sign=diff>0?'+':'';
+   deltaNote=` So với năm ${prevYear}, trung bình toàn vùng thay đổi <b>${sign}${diff.toFixed(2)}${unit}</b>.`;
+  }
+ }
+
+ $('#blBrief').innerHTML=`Toàn vùng (${ROWS.length} phường): <b>${label}</b> trung bình đạt <b>${fmtVal(avg)}</b>; cao nhất tại <b>${hi.name}</b> (${fmtVal(hi.v)}), thấp nhất tại <b>${lo.name}</b> (${fmtVal(lo.v)}).${deltaNote}`;
+}
+
 function draw(){
  const d=(DATA[S.kind]||{})[S.year]||{},k=S.ind,I=IND[k],th=parseFloat($('#th').value),op=$('#op').value;
  const lo=I.stops[0],hi=I.stops[I.stops.length-2],span=(hi-lo)||1;
@@ -307,6 +388,8 @@ function draw(){
  I.ticks.forEach((txt,i)=>{if(L[i])L[i].textContent=txt});
  const Sub=document.querySelectorAll('#lgSub span');
  I.subs.forEach((item,i)=>{if(Sub[i]){Sub[i].textContent=item.t;Sub[i].style.color=item.c}});
+
+ renderBulletin();
 
  $('#lt').textContent=`Danh sách ${ROWS.length}/${FC.features.length} phường – ${k.toUpperCase()} (${I.asc?'thấp → cao':'cao → thấp'})`;
  const f=v=>v==null?'':(+v).toFixed(2);
