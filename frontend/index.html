@@ -29,8 +29,6 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{background:var(--sof
 th,td{padding:5px 7px;border-bottom:1px solid var(--line)}tr.r{cursor:pointer}tr.r:hover{background:#f1faf4}
 #bar{left:50%;transform:translateX(-50%);bottom:18px;display:flex;align-items:center;gap:12px;padding:10px 18px;width:min(680px,calc(100% - 28px))}
 #bar #yr{flex:1;accent-color:var(--g)}#yrL{font-size:18px;font-weight:800;color:var(--gd);min-width:86px;text-align:center}
-
-/* Bảng tin tổng hợp toàn vùng */
 #bulletinBox{background:#f5fbf7;border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;margin-bottom:8px;flex-shrink:0}
 .bl-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}
 .bl-head b{font-size:12.5px;color:var(--gd)}
@@ -45,19 +43,14 @@ th,td{padding:5px 7px;border-bottom:1px solid var(--line)}tr.r{cursor:pointer}tr
 .bl-rank ol{margin:0;padding-left:15px}
 .bl-rank li{margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bl-brief{background:var(--soft);border-left:3px solid var(--g);border-radius:6px;padding:6px 8px;font-size:11.5px;line-height:1.4;color:#173d25}
-
-/* Chú giải thang màu chuẩn 3 chỉ số */
 #legend{left:14px;bottom:18px;padding:12px 14px;width:295px;display:none}
 #lgBar{height:12px;border-radius:999px;margin:8px 0 5px}
 #lgLab{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--ink)}
 #lgSub{display:flex;justify-content:space-between;font-size:11px;font-weight:700;margin-top:2px}
-
 #coord{position:absolute;right:56px;bottom:20px;background:rgba(255,255,255,.93);border-radius:10px;padding:4px 10px;font-size:12px;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .msg{font-weight:600;font-size:13px}.err{color:#a40e0e}.ok{color:var(--gd)}
 dialog{border:0;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
 #bList{display:none}
-
-/* CSS cho Panel Tính lợi ích trồng cây xanh */
 #treePanel{top:84px;left:296px;width:430px;max-width:calc(100vw - 28px);max-height:calc(100% - 175px);overflow:auto;padding:0;display:none;z-index:8;border:1.5px solid #b7dec3}
 #treePanel.open{display:block}
 .tp-head{background:linear-gradient(135deg,#1b7a43,#0e562d);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:2}
@@ -76,7 +69,6 @@ dialog{border:0;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
 .tp-total{background:var(--soft);border-radius:10px;padding:9px 12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;font-weight:800;color:var(--gd);font-size:15px}
 .tp-formula{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:10px;font-size:12px;color:#23422e}
 .tp-formula div{margin:3px 0}
-
 @media(max-width:1100px){#legend{display:block}#bar{left:320px;transform:none;width:auto;right:14px;bottom:18px}#right{display:none}#right.open{display:flex}#bList{display:inline-block}#treePanel{left:14px}}
 @media(min-width:1101px){#legend{display:block}}
 @media(max-width:700px){#left{display:none}#bar{left:14px}#legend{display:none}}
@@ -121,7 +113,6 @@ dialog{border:0;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
   <div class="msg" id="admMsg"></div></details>
 </div>
 
-<!-- PANEL MÔ PHỎNG LỢI ÍCH TRỒNG CÂY XANH -->
 <div id="treePanel" class="glass">
  <div class="tp-head">
   <div><b>🌳 Tính lợi ích trồng cây xanh</b><small>Nhập thông số → Chọn kịch bản → Xem kết quả</small></div>
@@ -131,7 +122,6 @@ dialog{border:0;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
   <div class="tp-ward" id="tpWardBox">
    <span>📍 <b>Khu vực:</b> <span id="tpWardName">Toàn khu vực (Click phường trên bản đồ để chọn)</span></span>
   </div>
-
   <div class="lab">Kịch bản tính toán</div>
   <select id="tpScenario" style="width:100%;margin-top:4px;font-weight:600">
    <option value="all">Tổng hợp tất cả lợi ích (Mặc định)</option>
@@ -139,7 +129,6 @@ dialog{border:0;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
    <option value="carbon">Trồng rừng / Hấp thụ Carbon cao</option>
    <option value="water">Cây xanh công viên / Giảm ngập nước mưa</option>
   </select>
-
   <div class="tp-grid">
    <div class="tp-field"><label>Số cây trồng (N)</label><div class="tp-inp"><input type="number" id="t_N" value="1000" min="1"><span>cây</span></div></div>
    <div class="tp-field"><label>Số năm tính toán (T)</label><div class="tp-inp"><input type="number" id="t_T" value="10" min="1"><span>năm</span></div></div>
@@ -154,12 +143,10 @@ dialog{border:0;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
    <div class="tp-field"><label>Chi phí đầu tư (C<sub>đầu tư</sub>)</label><div class="tp-inp"><input type="number" id="t_Cinv" value="0" step="100000"><span>đồng</span></div></div>
    <div class="tp-field"><label>Chi phí bảo dưỡng (C<sub>bảo dưỡng</sub>)</label><div class="tp-inp"><input type="number" id="t_Cmnt" value="0" step="100000"><span>đồng</span></div></div>
   </div>
-
   <div class="row" style="margin-top:10px">
    <button class="b on" id="btnCalcTree" style="flex:1;justify-content:center">🧮 Tính lợi ích ngay</button>
    <button class="b" id="btnToggleFormula" style="padding:6px 10px">ƒx Công thức</button>
   </div>
-
   <div class="tp-formula" id="tpFormulaBox" hidden>
    <b>Công thức tính chuẩn:</b>
    <div>• CO₂ hấp thụ = N × C × T / 1000 (tấn CO₂)</div>
@@ -172,7 +159,6 @@ dialog{border:0;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
    <div>• Giá trị nước giữ lại G₃ = V × P₃ (đồng)</div>
    <div>• Tổng lợi ích G<sub>tổng</sub> = G₁ + G₂ + G₃ − C<sub>đầu tư</sub> − C<sub>bảo dưỡng</sub></div>
   </div>
-
   <div class="tp-res">
    <b style="font-size:13.5px;color:var(--gd);display:block;margin-bottom:6px">📊 Kết quả ước tính (<span id="resModeLabel">Tổng hợp</span>)</b>
    <div class="tp-res-row"><span>☁️ CO₂ hấp thụ:</span><b id="r_co2">200,00 tấn</b></div>
@@ -189,7 +175,6 @@ dialog{border:0;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
 </div>
 
 <div id="right" class="glass">
- <!-- BẢNG TIN TỔNG HỢP TOÀN VÙNG -->
  <div id="bulletinBox">
   <div class="bl-head">
    <b id="blTitle">📰 BẢNG TIN TỔNG HỢP LST</b>
@@ -206,7 +191,6 @@ dialog{border:0;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
   </div>
   <div class="bl-brief" id="blBrief">Đang tổng hợp số liệu toàn vùng...</div>
  </div>
-
  <div class="hd">
   <span id="lt">Danh sách phường</span>
   <button class="b" id="csv" style="padding:4px 9px;font-size:12px">⬇ CSV</button>
@@ -237,7 +221,6 @@ dialog{border:0;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 const $=s=>document.querySelector(s);
-
 const IND = {
   lst: {
     n: '🌡️ THANG ĐO NHIỆT BỀ MẶT LST (°C)',
@@ -245,11 +228,7 @@ const IND = {
     asc: false,
     stops: [28, '#2563eb', 32, '#10b981', 35, '#eab308', 37, '#ef4444'],
     ticks: ['<28°C', '32°C', '35°C', '>37°C'],
-    subs: [
-      { t: 'Mát mẻ', c: '#4d6b57' },
-      { t: 'Trung bình', c: '#4d6b57' },
-      { t: 'Cực nóng', c: '#dc2626' }
-    ]
+    subs: [{ t: 'Mát mẻ', c: '#4d6b57' }, { t: 'Trung bình', c: '#4d6b57' }, { t: 'Cực nóng', c: '#dc2626' }]
   },
   ndvi: {
     n: '🌿 THANG ĐO CHỈ SỐ THỰC VẬT (NDVI)',
@@ -257,11 +236,7 @@ const IND = {
     asc: true,
     stops: [0.00, '#e5e7eb', 0.28, '#facc15', 0.55, '#22c55e', 0.80, '#047857'],
     ticks: ['0.00', '0.28', '0.55', '0.80+'],
-    subs: [
-      { t: 'Đô thị / Đất trống', c: '#6b7280' },
-      { t: '', c: 'transparent' },
-      { t: 'Rừng / Cây xanh dày', c: '#047857' }
-    ]
+    subs: [{ t: 'Đô thị / Đất trống', c: '#6b7280' }, { t: '', c: 'transparent' }, { t: 'Rừng / Cây xanh dày', c: '#047857' }]
   },
   tvdi: {
     n: '🏜️ THANG ĐO CHỈ SỐ KHÔ HẠN (TVDI)',
@@ -269,21 +244,11 @@ const IND = {
     asc: false,
     stops: [0.00, '#0ea5e9', 0.35, '#22d3ee', 0.65, '#f59e0b', 1.00, '#dc2626'],
     ticks: ['0.00', '0.35', '0.65', '1.00'],
-    subs: [
-      { t: 'Rất ẩm / Mặt nước', c: '#0284c7' },
-      { t: '', c: 'transparent' },
-      { t: 'Khô hạn nặng', c: '#dc2626' }
-    ]
+    subs: [{ t: 'Rất ẩm / Mặt nước', c: '#0284c7' }, { t: '', c: 'transparent' }, { t: 'Khô hạn nặng', c: '#dc2626' }]
   }
 };
 
-const KN={
-  observed:'Hiện trạng',
-  forecast:'Dự báo năm',
-  forecast_7d:'Dự báo 7 ngày',
-  forecast_12m:'Dự báo 12 tháng',
-  simulated:'Giả lập'
-};
+const KN={observed:'Hiện trạng',forecast:'Dự báo năm',forecast_7d:'Dự báo 7 ngày',forecast_12m:'Dự báo 12 tháng',simulated:'Giả lập'};
 const S={ind:'lst',kind:'observed',year:null,threeD:false};
 let FC={type:'FeatureCollection',features:[]},DATA={},LABELS={},YEARS=[],ROWS=[],timer=null;
 const tok=()=>localStorage.rsToken||'';
@@ -323,8 +288,7 @@ map.on('click','fill',e=>{
 function selectWardForTree(code,name){
  const d=((DATA[S.kind]||{})[S.year]||{})[code]||{};
  const ndvi=d.ndvi;
- let suggestedN=1000;
- let note='';
+ let suggestedN=1000,note='';
  if(ndvi!=null){
   if(ndvi<0.2){suggestedN=3000;note=` (NDVI=${(+ndvi).toFixed(2)} - Rất ít cây, đề xuất trồng mạnh)`}
   else if(ndvi<0.35){suggestedN=2000;note=` (NDVI=${(+ndvi).toFixed(2)} - Cây xanh trung bình)`}
@@ -335,7 +299,6 @@ function selectWardForTree(code,name){
  calcTreeBenefits();
 }
 
-// Xây dựng dữ liệu Dự báo 7 ngày, 12 tháng và đồng bộ đầy đủ 3 chỉ số LST, NDVI, TVDI
 async function buildShortAndMonthlyForecast(){
  const baseKind=DATA.observed?'observed':Object.keys(DATA)[0];
  if(!baseKind)return;
@@ -361,7 +324,6 @@ async function buildShortAndMonthlyForecast(){
  const validLst=codes.map(c=>baseMap[c].lst).filter(v=>v!=null);
  const meanBaseLst=validLst.length?validLst.reduce((a,b)=>a+b,0)/validLst.length:35.5;
 
- // 1. Dự báo ngắn hạn 7 ngày tới
  let dailyTmax=[34.2,34.8,35.1,34.5,33.9,34.4,34.9];
  let dailyRh=[64,61,59,63,68,65,62];
  let dayLabels={};
@@ -403,7 +365,6 @@ async function buildShortAndMonthlyForecast(){
   });
  }
 
- // 2. Dự báo theo tháng (Tháng 1 -> Tháng 12)
  const mLstOffset=[-1.4,-0.5,0.6,1.2,0.5,-1.6,-2.3,-2.5,-2.7,-2.4,-1.9,-1.6];
  const mNdviFactor=[0.98,0.96,0.94,0.95,1.00,1.06,1.10,1.12,1.13,1.11,1.06,1.01];
  const mTvdiOffset=[-0.04,0.01,0.05,0.07,0.02,-0.12,-0.18,-0.20,-0.22,-0.19,-0.12,-0.07];
@@ -420,7 +381,6 @@ async function buildShortAndMonthlyForecast(){
   });
  }
 
- // 3. Bổ sung đầy đủ 3 chỉ số cho Dự báo năm (2026-2030) & Giả lập nếu DB khuyết chỉ số nào
  if(DATA.forecast){
   Object.keys(DATA.forecast).forEach(yr=>{
    const step=(+yr-2025);
@@ -454,11 +414,8 @@ function renderBulletin(){
  $('#blMeta').textContent=`${KN[S.kind]||S.kind}${S.year!=null?' · '+curStep:''}`;
 
  if(!ROWS.length){
-  $('#blAvg').textContent='--';
-  $('#blMax').textContent='--';
-  $('#blMin').textContent='--';
-  $('#blTopHi').innerHTML='<li>Chưa có dữ liệu</li>';
-  $('#blTopLo').innerHTML='<li>Chưa có dữ liệu</li>';
+  $('#blAvg').textContent='--';$('#blMax').textContent='--';$('#blMin').textContent='--';
+  $('#blTopHi').innerHTML='<li>Chưa có dữ liệu</li>';$('#blTopLo').innerHTML='<li>Chưa có dữ liệu</li>';
   $('#blBrief').textContent=`Chưa có số liệu ${label} cho lựa chọn hiện tại.`;
   return;
  }
@@ -471,7 +428,6 @@ function renderBulletin(){
  $('#blAvg').textContent=fmtVal(avg);
  $('#blMax').textContent=fmtVal(hi.v);
  $('#blMin').textContent=fmtVal(lo.v);
-
  $('#blTopHi').innerHTML=desc.slice(0,3).map(r=>`<li title="${r.name}">${r.name}: <b>${fmtVal(r.v)}</b></li>`).join('');
  $('#blTopLo').innerHTML=asc.slice(0,3).map(r=>`<li title="${r.name}">${r.name}: <b>${fmtVal(r.v)}</b></li>`).join('');
 
@@ -488,7 +444,6 @@ function renderBulletin(){
    deltaNote=` So với kỳ trước (${stepLabel(S.kind,prevYear)}), trung bình toàn vùng thay đổi <b>${sign}${diff.toFixed(2)}${unit}</b>.`;
   }
  }
-
  $('#blBrief').innerHTML=`Toàn vùng (${ROWS.length} phường · ${curStep}): <b>${label}</b> trung bình đạt <b>${fmtVal(avg)}</b>; cao nhất tại <b>${hi.name}</b> (${fmtVal(hi.v)}), thấp nhất tại <b>${lo.name}</b> (${fmtVal(lo.v)}).${deltaNote}`;
 }
 
@@ -507,20 +462,14 @@ function draw(){
   map.setPaintProperty('fill','fill-color',col);
   map.setPaintProperty('fill','fill-opacity',['case',['get','ok'],0.85,0.12]);
   map.setPaintProperty('ext','fill-extrusion-color',col);
-  map.setPaintProperty('ext','fill-extrusion-height',[
-   'case',['get','ok'],
-   ['+',200,['*',['max',0,['min',1,['/',['-',['get','v'],lo],span]]],6000]],
-   0
-  ]);
+  map.setPaintProperty('ext','fill-extrusion-height',['case',['get','ok'],['+',200,['*',['max',0,['min',1,['/',['-',['get','v'],lo],span]]],6000]],0]);
  }
 
  const hexCols=I.stops.filter((_,idx)=>idx%2===1);
  $('#lgT').textContent=`${I.n} (${KN[S.kind]} · ${stepLabel(S.kind,S.year)})`;
  $('#lgBar').style.background=`linear-gradient(to right,${hexCols.join(',')})`;
- const L=document.querySelectorAll('#lgLab span');
- I.ticks.forEach((txt,i)=>{if(L[i])L[i].textContent=txt});
- const Sub=document.querySelectorAll('#lgSub span');
- I.subs.forEach((item,i)=>{if(Sub[i]){Sub[i].textContent=item.t;Sub[i].style.color=item.c}});
+ const L=document.querySelectorAll('#lgLab span');I.ticks.forEach((txt,i)=>{if(L[i])L[i].textContent=txt});
+ const Sub=document.querySelectorAll('#lgSub span');I.subs.forEach((item,i)=>{if(Sub[i]){Sub[i].textContent=item.t;Sub[i].style.color=item.c}});
 
  renderBulletin();
 
@@ -635,7 +584,6 @@ $('#bu').onclick=async()=>{const f=$('#ui').files[0];if(!f||!$('#ud').value)retu
  try{const j=await api('/api/upload',{method:'POST',body:fd});adm('Đã lưu ảnh #'+j.id+'. Bấm "Tính thống kê" để cập nhật bản đồ.')}catch(x){adm(x.message,1)}};
 
 const fmtVI=(n,d=0)=>n.toLocaleString('vi-VN',{minimumFractionDigits:d,maximumFractionDigits:d});
-
 $('#bTree').onclick=()=>{$('#treePanel').classList.toggle('open');$('#bTree').classList.toggle('on');calcTreeBenefits()};
 $('#closeTree').onclick=()=>{$('#treePanel').classList.remove('open');$('#bTree').classList.remove('on')};
 $('#btnToggleFormula').onclick=()=>{$('#tpFormulaBox').hidden=!$('#tpFormulaBox').hidden};
@@ -652,29 +600,13 @@ $('#tpScenario').onchange=e=>{
 };
 
 function calcTreeBenefits(){
- const N=parseFloat($('#t_N').value)||0;
- const T=parseFloat($('#t_T').value)||0;
- const C=parseFloat($('#t_C').value)||0;
- const B=parseFloat($('#t_B').value)||0;
- const S_tree=parseFloat($('#t_S').value)||0;
- const f=parseFloat($('#t_f').value)||0;
- const R=parseFloat($('#t_R').value)||0;
- const P1=parseFloat($('#t_P1').value)||0;
- const P2=parseFloat($('#t_P2').value)||0;
- const P3=parseFloat($('#t_P3').value)||0;
- const Cinv=parseFloat($('#t_Cinv').value)||0;
- const Cmnt=parseFloat($('#t_Cmnt').value)||0;
+ const N=parseFloat($('#t_N').value)||0,T=parseFloat($('#t_T').value)||0,C=parseFloat($('#t_C').value)||0;
+ const B=parseFloat($('#t_B').value)||0,S_tree=parseFloat($('#t_S').value)||0,f=parseFloat($('#t_f').value)||0;
+ const R=parseFloat($('#t_R').value)||0,P1=parseFloat($('#t_P1').value)||0,P2=parseFloat($('#t_P2').value)||0;
+ const P3=parseFloat($('#t_P3').value)||0,Cinv=parseFloat($('#t_Cinv').value)||0,Cmnt=parseFloat($('#t_Cmnt').value)||0;
 
- const CO2=(N*C*T)/1000;
- const O2=CO2*0.727;
- const B_total=N*B*T;
- const S_total=N*S_tree*f;
- const V=(N*R*T)/1000;
-
- const G1=CO2*P1;
- const G2=N*B*T*P2;
- const G3=V*P3;
- const G_total=G1+G2+G3-Cinv-Cmnt;
+ const CO2=(N*C*T)/1000,O2=CO2*0.727,B_total=N*B*T,S_total=N*S_tree*f,V=(N*R*T)/1000;
+ const G1=CO2*P1,G2=N*B*T*P2,G3=V*P3,G_total=G1+G2+G3-Cinv-Cmnt;
 
  $('#r_co2').textContent=fmtVI(CO2,2)+' tấn';
  $('#r_o2').textContent=fmtVI(O2,2)+' tấn';
